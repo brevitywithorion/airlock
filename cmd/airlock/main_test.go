@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -34,6 +36,67 @@ func TestRun(t *testing.T) {
 			}
 			if !strings.Contains(stderr.String(), tt.wantStderr) {
 				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), tt.wantStderr)
+			}
+		})
+	}
+}
+
+func TestVersion(t *testing.T) {
+	goLine := "go: " + runtime.Version() + "\n"
+	tests := []struct {
+		name string
+		info *debug.BuildInfo
+		ok   bool
+		want string
+	}{
+		{
+			name: "full info",
+			info: &debug.BuildInfo{Settings: []debug.BuildSetting{
+				{Key: "vcs", Value: "git"},
+				{Key: "vcs.revision", Value: "958fded3a1b2c4d5e6f708192a3b4c5d6e7f8091"},
+				{Key: "vcs.modified", Value: "true"},
+			}},
+			ok:   true,
+			want: "airlock dev\ncommit: 958fded (modified)\n" + goLine,
+		},
+		{
+			name: "clean tree",
+			info: &debug.BuildInfo{Settings: []debug.BuildSetting{
+				{Key: "vcs.revision", Value: "958fded3a1b2c4d5e6f708192a3b4c5d6e7f8091"},
+				{Key: "vcs.modified", Value: "false"},
+			}},
+			ok:   true,
+			want: "airlock dev\ncommit: 958fded\n" + goLine,
+		},
+		{
+			name: "short revision",
+			info: &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "abc"}}},
+			ok:   true,
+			want: "airlock dev\ncommit: abc\n" + goLine,
+		},
+		{
+			name: "no vcs settings",
+			info: &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "-trimpath", Value: "true"}}},
+			ok:   true,
+			want: "airlock dev\n" + goLine,
+		},
+		{
+			name: "no build info",
+			ok:   false,
+			want: "airlock dev\n" + goLine,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			old := readBuildInfo
+			t.Cleanup(func() { readBuildInfo = old })
+			readBuildInfo = func() (*debug.BuildInfo, bool) { return tt.info, tt.ok }
+			var stdout, stderr bytes.Buffer
+			if code := run(context.Background(), []string{"version"}, strings.NewReader(""), &stdout, &stderr, config.Env{}); code != 0 {
+				t.Fatalf("exit code = %d, stderr %q", code, stderr.String())
+			}
+			if stdout.String() != tt.want {
+				t.Errorf("stdout = %q, want %q", stdout.String(), tt.want)
 			}
 		})
 	}

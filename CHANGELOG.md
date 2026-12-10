@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - `${NAME:-default}` in a config value uses `default` when `NAME` is unset or empty. `${NAME}` is still an error when the variable is unset.
+- A `stdio.allowed_commands` entry can be a mapping with `command` and `args`, which pins the arguments too: a server created or changed through the admin API must match each argument against the pattern at its place, with none missing and none extra, or it is refused naming `args`. A plain pattern still allows any arguments.
 
 ### Changed
 

@@ -7,12 +7,17 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"runtime"
+	"runtime/debug"
 	"syscall"
 
 	"github.com/raven-clown/airlock/internal/config"
 )
 
 var version = "dev"
+
+// readBuildInfo is debug.ReadBuildInfo, behind a variable so tests can fake it.
+var readBuildInfo = debug.ReadBuildInfo
 
 const usage = `usage: airlock <command>
 
@@ -47,7 +52,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	case "keys":
 		return keysNew(args[1:], stdout, stderr)
 	case "version":
-		_, _ = fmt.Fprintf(stdout, "airlock %s\n", version)
+		_, _ = fmt.Fprint(stdout, versionText())
 		return 0
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
@@ -56,4 +61,32 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		_, _ = fmt.Fprintf(stderr, "unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
+}
+
+// versionText is the output of airlock version: the version, the commit it was built from
+// when the build recorded one, and the Go version.
+func versionText() string {
+	out := fmt.Sprintf("airlock %s\n", version)
+	if info, ok := readBuildInfo(); ok {
+		var revision string
+		var modified bool
+		for _, s := range info.Settings {
+			switch s.Key {
+			case "vcs.revision":
+				revision = s.Value
+			case "vcs.modified":
+				modified = s.Value == "true"
+			}
+		}
+		if revision != "" {
+			if len(revision) > 7 {
+				revision = revision[:7]
+			}
+			if modified {
+				revision += " (modified)"
+			}
+			out += fmt.Sprintf("commit: %s\n", revision)
+		}
+	}
+	return out + fmt.Sprintf("go: %s\n", runtime.Version())
 }

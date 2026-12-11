@@ -7,6 +7,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - `${NAME:-default}` in a config value uses `default` when `NAME` is unset or empty. `${NAME}` is still an error when the variable is unset.
+- `airlock version` also prints the commit it was built from, with `(modified)` for a dirty tree, and the Go version. The commit line is left out when the build recorded no VCS info, as in the container image.
 
 ### Changed
 

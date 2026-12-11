@@ -7,11 +7,14 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ### Added
 
 - `${NAME:-default}` in a config value uses `default` when `NAME` is unset or empty. `${NAME}` is still an error when the variable is unset.
+- `airlock version` also prints the commit it was built from, with `(modified)` for a dirty tree, and the Go version. The commit line is left out when the build recorded no VCS info, as in the container image.
+- `audit.Redact` returns a deep copy of tool arguments with the values of the given keys replaced by `"[redacted]"`, matching keys without regard to case at any depth in nested maps and slices.
 - A `stdio.allowed_commands` entry can be a mapping with `command` and `args`, which pins the arguments too: a server created or changed through the admin API must match each argument against the pattern at its place, with none missing and none extra, or it is refused naming `args`. A plain pattern still allows any arguments.
 
 ### Changed
 
 - A session belongs to the caller that opened it, through mcp-go's `WithSessionOwner` (mark3labs/mcp-go#1313). Another caller's session ID now gets 404 `Not Found` instead of 403. Airlock's own session table is gone, so its per-caller cap and idle expiry went with it.
+- An error for unset `${NAME}` variables in a config value names all of them once, in the order they appear: `variables GITHUB_TOKEN, SLACK_TOKEN are not set`. One missing name keeps the old wording.
 - A config value that already holds a literal `${NAME:-text}` is now expanded, since `:-` is read as a default. A value that held such text before needs a variable set for it, or its default changed.
 
 ## [0.2.0] - 2026-11-21

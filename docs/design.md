@@ -640,4 +640,3 @@ Planned for v0.3.0, moved out of the v0.2.0 plan (`docs/plans/2026-11-21-v0.2.0-
 - encrypted secret literals, personal API keys
 - the admin API endpoints listed under Endpoints, and `profiles_file`
 - `airlock check`, `airlock tools` and `airlock validate`
-- pinning the arguments of commands in `stdio.allowed_commands`, which today limits the program but not its arguments

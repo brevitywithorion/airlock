@@ -172,6 +172,8 @@ stdio:
       args: ["-y", "@modelcontextprotocol/server-*"]
 ```
 
+In a pinned argument, `*` matches any run of characters, including `@`, `:` and `/`. A pattern such as `server-*` therefore also matches `server-x@https://host/p.tgz`, so write the full package name when you can.
+
 ## Limits
 
 Limits come from the profiles every mothership project reads. airlock enforces `requests` on every HTTP request and `tools.calls` on every tool call, and ignores the keys of the other projects, so one profiles list works for all four:
